@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>模拟彩票选号系统</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; background: #f5f7fa; margin: 0; padding: 20px; }
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: flex-start; }
+h1 { text-align: center; }
+.section { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.subsection { margin-top: 20px; }
+.balls { display: grid; gap: 2px; }
+.grid-11 { grid-template-columns: repeat(11, 42px); }
+.grid-7 { grid-template-columns: repeat(7, 42px); }
+.grid-4 { grid-template-columns: repeat(4, 42px); }
+.ball { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #e0e0e0; user-select: none; transition: all 0.2s ease; font-weight: bold; }
+.ball.selected { background: #ff5252; color: #fff; }
+.refresh-btn, .clear-btn, .filter-btn { margin-top: 12px; padding: 6px 14px; border: none; border-radius: 8px; cursor: pointer; background: #1976d2; color: #fff; }
+.info { margin-top: 10px; background: #f1f3f6; padding: 10px; border-radius: 8px; font-size: 14px; }
+.filter-column { display: flex; flex-direction: column; gap: 20px; }
+.filter-grid { display: grid; grid-template-columns: 80px 1fr; gap: 6px; align-items: center; margin-bottom: 10px; }
+.filter-output { margin-top: 10px; background: #e9f5ff; padding: 10px; border-radius: 8px; max-height: 400px; overflow: auto; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>模拟彩票选号系统</h1>
+<div class="layout">
+
+<!-- 左侧：自由选号区域 -->
+<div>
+  <div class="section">
+    <h2>双色球 · 前区选号</h2>
+    <div class="balls grid-11" id="ssq-front"></div>
+    <button class="refresh-btn" onclick="refreshBalls('ssq-front',33,6)">刷新</button>
+    <button class="clear-btn" onclick="clearSelect('ssq-front',33)">清空</button>
+    <div class="info" id="ssq-front-info"></div>
+  </div>
+
+  <div class="section">
+    <h2>双色球 · 后区选号</h2>
+    <div class="balls grid-4" id="ssq-back"></div>
+    <button class="refresh-btn" onclick="refreshBalls('ssq-back',16,1)">刷新</button>
+    <button class="clear-btn" onclick="clearSelect('ssq-back',16)">清空</button>
+    <div class="info" id="ssq-back-info"></div>
+  </div>
+
+  <div class="section">
+    <h2>超级大乐透 · 前区选号</h2>
+    <div class="balls grid-7" id="dlt-front"></div>
+    <button class="refresh-btn" onclick="refreshBalls('dlt-front',35,5)">刷新</button>
+    <button class="clear-btn" onclick="clearSelect('dlt-front',35)">清空</button>
+    <div class="info" id="dlt-front-info"></div>
+  </div>
+
+  <div class="section">
+    <h2>超级大乐透 · 后区选号</h2>
+    <div class="balls grid-4" id="dlt-back"></div>
+    <button class="refresh-btn" onclick="refreshBalls('dlt-back',12,2)">刷新</button>
+    <button class="clear-btn" onclick="clearSelect('dlt-back',12)">清空</button>
+    <div class="info" id="dlt-back-info"></div>
+  </div>
+</div>
+
+<!-- 右侧：筛选选号区域 -->
+<div>
+  <div class="section">
+    <h2>双色球 · 前区筛选</h2>
+    <div class="filter-grid">
+      <label>和值</label><input type="number" id="filter-sum">
+      <label>跨度</label><input type="number" id="filter-span">
+      <label>均值</label><input type="number" step="0.1" id="filter-avg">
+      <label>奇偶比</label>
+      <select id="filter-oddEven">
+        <option value="4:2">4:2</option>
+        <option value="3:3">3:3</option>
+        <option value="2:4">2:4</option>
+      </select>
+      <label>大小数比</label>
+      <select id="filter-bigSmall">
+        <option value="4:2">4:2</option>
+        <option value="3:3">3:3</option>
+        <option value="2:4">2:4</option>
+      </select>
+    </div>
+    <button class="filter-btn" onclick="applyFilter()">筛选</button>
+    <div class="filter-output" id="filter-output"></div>
+  </div>
+
+  <div class="section">
+    <h2>超级大乐透 · 前区筛选</h2>
+    <div class="filter-grid">
+      <label>和值</label><input type="number" id="dlt-filter-sum">
+      <label>跨度</label><input type="number" id="dlt-filter-span">
+      <label>均值</label><input type="number" step="0.1" id="dlt-filter-avg">
+      <label>奇偶比</label>
+      <select id="dlt-filter-oddEven">
+        <option value="4:1">4:1</option>
+        <option value="3:2">3:2</option>
+        <option value="2:3">2:3</option>
+        <option value="1:4">1:4</option>
+      </select>
+      <label>大小数比</label>
+      <select id="dlt-filter-bigSmall">
+        <option value="4:1">4:1</option>
+        <option value="3:2">3:2</option>
+        <option value="2:3">2:3</option>
+        <option value="1:4">1:4</option>
+      </select>
+    </div>
+    <button class="filter-btn" onclick="applyDltFilter()">筛选</button>
+    <div class="filter-output" id="dlt-filter-output"></div>
+  </div>
+
+  <div class="section">
+    <h2>超级大乐透 · 后区筛选</h2>
+    <div class="filter-grid">
+      <label>大小形态</label><select id="dlt-back-bigSmall"><option value="">不限</option><option value="小小">小小</option><option value="小大">小大</option><option value="大大">大大</option></select>
+      <label>奇偶形态</label><select id="dlt-back-oddEven"><option value="">不限</option><option value="奇偶">奇偶</option><option value="奇奇">奇奇</option><option value="偶奇">偶奇</option><option value="偶偶">偶偶</option></select>
+      <label>和值</label><input type="number" id="dlt-back-sum">
+      <label>跨度</label><input type="number" id="dlt-back-span">
+      <label>均值</label><input type="number" step="0.1" id="dlt-back-avg">
+    </div>
+    <button class="filter-btn" onclick="applyDltBackFilter()">筛选</button>
+    <div class="filter-output" id="dlt-back-filter-output"></div>
+  </div>
+</div>
+
+</div>
+<script>
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function calcInfo(nums){if(nums.length===0) return '已选号码：无';const sum=nums.reduce((a,b)=>a+b,0);const span=Math.max(...nums)-Math.min(...nums);const odd=nums.filter(n=>n%2===1).length;const even=nums.length-odd;const avg=(sum/nums.length).toFixed(2);const big=nums.filter(n=>n>=16).length;const small=nums.length-big;return `已选：${nums.join(', ')}<br>和值：${sum}｜跨度：${span}<br>奇偶比：${odd}:${even}｜均值：${avg}<br>大小比：${big}:${small}`;}
+function createBalls(id,count,limit){const box=document.getElementById(id);box.innerHTML='';shuffle([...Array(count).keys()].map(i=>i+1)).forEach(n=>{const b=document.createElement('div');b.className='ball';b.textContent=n;b.onclick=()=>{const sel=[...box.querySelectorAll('.selected')];if(!b.classList.contains('selected') && sel.length>=limit) return;b.classList.toggle('selected');updateInfo(id);};box.appendChild(b);});}
+function updateInfo(id){const nums=[...document.querySelectorAll(`#${id} .selected`)].map(b=>+b.textContent).sort((a,b)=>a-b);document.getElementById(id+'-info').innerHTML=calcInfo(nums);}
+function clearSelect(id,count){document.querySelectorAll(`#${id} .selected`).forEach(b=>b.classList.remove('selected'));updateInfo(id);}
+function refreshBalls(id,count,limit){createBalls(id,count,limit);updateInfo(id);}
+
+// 初始化
+refreshBalls('ssq-front',33,6);
+refreshBalls('ssq-back',16,1);
+refreshBalls('dlt-front',35,5);
+refreshBalls('dlt-back',12,2);
+
+// 全量组合生成函数
+function k_combinations(set,k){if(k>set.length||k<=0) return[]; if(k===set.length) return[set]; if(k===1) return set.map(e=>[e]); const combs=[]; for(let i=0;i<=set.length-k;i++){const head=set.slice(i,i+1);const tailcombs=k_combinations(set.slice(i+1),k-1); tailcombs.forEach(tc=>combs.push(head.concat(tc)));} return combs;}
+
+// 双色球前区筛选
+function applyFilter(){
+  const sumCond = parseInt(document.getElementById('filter-sum').value);
+  const spanCond = parseInt(document.getElementById('filter-span').value);
+  const avgCond = parseFloat(document.getElementById('filter-avg').value).toFixed(1);
+  const oddEvenCond = document.getElementById('filter-oddEven').value;
+  const bigSmallCond = document.getElementById('filter-bigSmall').value;
+  const nums = [...Array(33).keys()].map(i=>i+1);
+  const allCombs = k_combinations(nums,6);
+  const results = [];
+  allCombs.forEach(comb=>{
+    const sum = comb.reduce((a,b)=>a+b,0);
+    const span = Math.max(...comb)-Math.min(...comb);
+    const avg = (sum/comb.length).toFixed(1);
+    const odd = comb.filter(n=>n%2===1).length;
+    const even = comb.length-odd;
+    const big = comb.filter(n=>n>=16).length;
+    const small = comb.length-big;
+    const oddEvenStr = `${odd}:${even}`;
+    const bigSmallStr = `${big}:${small}`;
+    if((!isNaN(sumCond)&&sum!==sumCond)||(!isNaN(spanCond)&&span!==spanCond)||(!isNaN(avgCond)&&avg!==avgCond)||(oddEvenCond&&oddEvenStr!==oddEvenCond)||(bigSmallCond&&bigSmallStr!==bigSmallCond)) return;
+    results.push(comb.join(','));
+  });
+  document.getElementById('filter-output').innerHTML = results.length>0?results.join('<br>'):'未找到符合条件的组合';
+}
+
+// 大乐透前区筛选
+function applyDltFilter(){
+  const sumCond = parseInt(document.getElementById('dlt-filter-sum').value);
+  const spanCond = parseInt(document.getElementById('dlt-filter-span').value);
+  const avgCond = parseFloat(document.getElementById('dlt-filter-avg').value).toFixed(1);
+  const oddEvenCond = document.getElementById('dlt-filter-oddEven').value;
+  const bigSmallCond = document.getElementById('dlt-filter-bigSmall').value;
+  const nums = [...Array(35).keys()].map(i=>i+1);
+  const allCombs = k_combinations(nums,5);
+  const results = [];
+  allCombs.forEach(comb=>{
+    const sum = comb.reduce((a,b)=>a+b,0);
+    const span = Math.max(...comb)-Math.min(...comb);
+    const avg = (sum/comb.length).toFixed(1);
+    const odd = comb.filter(n=>n%2===1).length;
+    const even = comb.length-odd;
+    const big = comb.filter(n=>n>=17).length;
+    const small = comb.length-big;
+    const oddEvenStr = `${odd}:${even}`;
+    const bigSmallStr = `${big}:${small}`;
+    if((!isNaN(sumCond)&&sum!==sumCond)||(!isNaN(spanCond)&&span!==spanCond)||(!isNaN(avgCond)&&avg!==avgCond)||(oddEvenCond&&oddEvenStr!==oddEvenCond)||(bigSmallCond&&bigSmallStr!==bigSmallCond)) return;
+    results.push(comb.join(','));
+  });
+  document.getElementById('dlt-filter-output').innerHTML = results.length>0?results.join('<br>'):'未找到符合条件的组合';
+}
+// 大乐透后区筛选（全量组合 12 选 2）
+function applyDltBackFilter(){
+  const bigSmallCond = document.getElementById('dlt-back-bigSmall').value;
+  const oddEvenCond = document.getElementById('dlt-back-oddEven').value;
+  const sumCond = parseInt(document.getElementById('dlt-back-sum').value);
+  const spanCond = parseInt(document.getElementById('dlt-back-span').value);
+  const avgCond = document.getElementById('dlt-back-avg').value ? parseFloat(document.getElementById('dlt-back-avg').value).toFixed(1) : null;
+
+  const nums = [...Array(12).keys()].map(i=>i+1);
+  const allCombs = k_combinations(nums,2);
+  const results = [];
+
+  allCombs.forEach(comb=>{
+    const [a,b] = comb;
+    const sum = a + b;
+    const span = Math.abs(a - b);
+    const avg = (sum / 2).toFixed(1);
+
+    // 大小形态（>=6 为大）
+    const sizeMap = comb.map(n => n >= 6 ? '大' : '小').join('');
+    // 奇偶形态
+    const oeMap = comb.map(n => n % 2 === 1 ? '奇' : '偶').join('');
+
+    if(bigSmallCond && sizeMap !== bigSmallCond) return;
+    if(oddEvenCond && oeMap !== oddEvenCond) return;
+    if(!isNaN(sumCond) && sum !== sumCond) return;
+    if(!isNaN(spanCond) && span !== spanCond) return;
+    if(avgCond && avg !== avgCond) return;
+
+    results.push(comb.join(','));
+  });
+
+  document.getElementById('dlt-back-filter-output').innerHTML = results.length ? results.join('<br>') : '未找到符合条件的组合';
+}
+
+</script>
+</body>
+</html>
